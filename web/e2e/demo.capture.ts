@@ -13,7 +13,15 @@ test("demo", async ({ browser }) => {
   const beat = () => page.waitForTimeout(pause);
   const result = () => page.getByText("Planned steps and what each one got").waitFor();
 
+  // The flames need a moment to grow.
   await page.goto("/");
+  await page.waitForTimeout(4000);
+  await page.screenshot({ path: `${shots}/landing.png` });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `${shots}/landing-dark.png` });
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/dashboard");
   await page.getByRole("button", { name: "concurrent duplicate capture" }).click();
   await beat();
   await page.screenshot({ path: `${shots}/scenarios.png` });
@@ -23,6 +31,8 @@ test("demo", async ({ browser }) => {
   await beat();
   await page.screenshot({ path: `${shots}/failed-run.png`, fullPage: true });
 
+  await page.goto("/docs/quickstart");
+  await page.screenshot({ path: `${shots}/docs.png` });
   await page.goto("/compare");
   await page.getByRole("button", { name: "Run both" }).click();
   await page.getByText("same plan").waitFor();
@@ -30,13 +40,14 @@ test("demo", async ({ browser }) => {
   await beat();
   await page.screenshot({ path: `${shots}/compare.png` });
 
-  await page.goto("/");
+  await page.goto("/dashboard");
   await page.getByLabel("What could go wrong with your webhooks?").fill("What if capture arrives before authorization and the gateway retries twice?");
   await page.getByRole("button", { name: "Draft scenario" }).click();
   await page.getByText("Nothing has been sent yet").waitFor();
   await beat();
   await page.screenshot({ path: `${shots}/draft.png` });
-  await page.getByRole("combobox", { name: "Target", exact: true }).selectOption("demo-fixed");
+  await page.getByRole("combobox", { name: "Target", exact: true }).click();
+  await page.getByRole("option", { name: "demo-fixed" }).click();
   await page.getByRole("button", { name: "Run scenario" }).click();
   await result();
   await beat();
@@ -48,6 +59,10 @@ test("demo", async ({ browser }) => {
   await small.goto("/runs");
   await small.getByRole("link", { name: "concurrent duplicate capture" }).first().click();
   await small.getByText("Planned steps and what each one got").waitFor();
-  await small.screenshot({ path: `${shots}/mobile-dark.png`, fullPage: true });
+  await small.screenshot({ path: `${shots}/mobile-dark.png` });
+  await small.emulateMedia({ colorScheme: "light" });
+  await small.goto("/");
+  await small.waitForTimeout(4000);
+  await small.screenshot({ path: `${shots}/mobile-landing.png` });
   await phone.close();
 });

@@ -1,0 +1,14 @@
+{
+  "targets": [
+    {
+      "name": "my-staging",
+      "description": "Example Node backend",
+      "setup_url": "http://127.0.0.1:4000/test/{namespace}/setup",
+      "webhook_url": "http://127.0.0.1:4000/test/{namespace}/webhooks/razorpay",
+      "state_url": "http://127.0.0.1:4000/test/{namespace}/state",
+      "secret_env": "MY_TEST_WEBHOOK_SECRET",
+      "fault_hooks": false,
+      "allow_remote": false
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Evaluation
 
-Measured on 30 December 2026 on an Apple M3, macOS 27.2.1, Go 1.26.0 and Node 22.21.1. All targets are the bundled demo merchants.
+Measured on 30 December 2026 on an Apple M3, macOS 27.2.1, Go 1.26.12 for the checks (1.26.0 for the drafting runs) and Node 22.21.1. All targets are the bundled demo merchants.
 
 ## Curated suite
 
@@ -57,19 +57,21 @@ The composer matches keywords, so it misses paraphrases such as "Postgres is una
 
 One run per model on the same 24 hypotheses, on free API quotas. Answers vary between runs, so treat these as a sample. A draft that falls back to the composer counts as invalid for the model.
 
-| | Gemini `gemini-3.5-flash-lite` |
-|---|---|
-| Valid scenarios | 23 of 24 |
-| Valid on the first try | 20 |
-| Provider refused or was unavailable | 1 (`503`) |
-| Contains every feature the hypothesis asks for | 20 of 24 |
-| Distinct scenarios | 23 |
-| Left out at least one core check, which Quirkettle added | 23 |
-| Fails on `demo-buggy` | 18 |
-| Does not pass on `demo-fixed` | 0 |
-| Same outcome when repeated | 23 of 23 |
+| | Gemini `gemini-3.5-flash-lite` | Groq `openai/gpt-oss-20b` |
+|---|---|---|
+| Valid scenarios | 23 of 24 | 11 of 24 |
+| Valid on the first try | 20 | 7 |
+| Provider refused or was unavailable | 1 (`503`) | 3 (`429`) |
+| Contains every feature the hypothesis asks for | 20 of 24 | 11 of 24 |
+| Distinct scenarios | 23 | 11 |
+| Left out at least one core check, which Quirkettle added | 23 | 10 |
+| Fails on `demo-buggy` | 18 | 8 |
+| Does not pass on `demo-fixed` | 0 | 0 |
+| Same outcome when repeated | 23 of 23 | 11 of 11 |
 
-Results: [`gemini-results.json`](../evals/gemini-results.json).
+Results: [`gemini-results.json`](../evals/gemini-results.json), [`groq-results.json`](../evals/groq-results.json).
+
+Of Groq's 13 misses, 7 ended in a `400`, 3 in a `429`, and 3 were drafts the compiler rejected. A `400` can mean that the model's output broke the schema or that Groq refused the request; the cause was not recorded. The Groq run waited 20 s between hypotheses. An earlier run without pauses hit the token quota on 18 of 24 and was discarded.
 
 The models describe event sequences well but choose checks poorly. In a first probe, a concurrent duplicate capture passed on `demo-buggy` because the draft never asked for `fulfillment_count`. Quirkettle now adds the core checks that the steps call for and says so on the draft, so the failure counts above reflect the model's sequence with Quirkettle's checks.
 
@@ -80,14 +82,17 @@ The models describe event sequences well but choose checks poorly. In a first pr
 | `make go-test` (unit and integration) | Pass |
 | `make go-race` | Pass |
 | `make go-lint` (gofmt, vet, staticcheck 0.8.2) | Pass |
-| `make web-check` (ESLint, 6 unit tests, build, typecheck) | Pass |
+| `make web-check` (ESLint, 7 unit tests, build, typecheck) | Pass |
 | `make suite` | Pass |
-| `make e2e` (9 tests on desktop and mobile sizes, including export contents and AA text contrast in both themes) | 18 passed |
+| `make e2e` (15 tests on desktop and mobile sizes, including export contents, error containment, small screens, the content policy and AA text contrast in both themes) | 30 passed |
+| govulncheck | No known vulnerabilities |
+| Lighthouse performance, simulated phone, one run each | Landing 100, dashboard 91, docs 100 |
 | `docker compose` build, start and smoke test | `demo-fixed` passes, `demo-buggy` and `demo-racy` fail on `concurrent-duplicate-capture`; runs survive an API restart |
+| Suite against `examples/node-backend`, written from the documented contract | 10 pass, 0 fail, 2 unknown (no fault hooks) |
 | actionlint 1.7.12 on the CI workflow | Pass |
 | Scenario parser fuzzing, 8 s, about 618,000 inputs | No crash |
 
-Not run: the workflow on GitHub itself, and any browser other than Chrome.
+Not run: any browser other than Chrome.
 
 ## Defects found while building
 

@@ -42,46 +42,10 @@ assert:
 
 Events: `payment.authorized`, `payment.captured`, `payment.failed`, `order.paid`, `refund.created`, `refund.processed`, `refund.speed_changed`, and `quirkettle.unknown`, which is not a Razorpay event.
 
-Faults: `tampered_body`, `missing_signature`, `connection_drop`, `response_lost`, `timeout_after_commit`, `storage_unavailable`. The last two need a target with fault hooks.
+Faults: `tampered_body`, `missing_signature`, `connection_drop`, `response_lost`, `timeout_after_commit`, `storage_unavailable`. The last two need a target with [fault hooks](your-backend.md#fault-hooks).
 
 Invariants: `order_status`, `payment_status`, `fulfillment_count`, `captured_amount_paise`, `refunded_amount_paise`, `currency`, `refund_within_captured`, `no_state_regression`, `rejected_without_mutation`, `no_false_acknowledgment`.
 
 Limits: 32 deliveries, 8 at once, 3 retries, 2 s delay, 30 s worst-case runtime, 256 KiB of payload, 64 KiB of source. IDs must be synthetic (`order_demo_`, `pay_demo_`, `rfnd_demo_`, `event_`).
 
-## Test your own backend
-
-Add three routes to a **test or staging** build. Each contains the run namespace, and data must be isolated by it.
-
-- `POST` setup receives `{"order_id", "amount_paise", "currency"}`. Create that order in an empty namespace and answer 2xx.
-- `POST` webhook is your real handler, scoped to the namespace.
-- `GET` state is read-only and returns:
-
-```json
-{
-  "namespace": "ns_…",
-  "orders": [{"id": "order_demo_01", "status": "paid", "amount_paise": 125000, "currency": "INR"}],
-  "payments": [{"id": "pay_demo_01", "order_id": "order_demo_01", "status": "captured", "captured_paise": 125000, "refunded_paise": 0}],
-  "fulfillments": [{"order_id": "order_demo_01", "trigger_event_id": "event_cap_01"}]
-}
-```
-
-Order status is `created`, `attempted` or `paid`. Payment status is `created`, `authorized`, `failed` or `captured`. Leave out what you cannot report; the related invariants become `unknown`, never `pass`.
-
-Register it in a JSON file and pass `--targets-file`, or set `QUIRKETTLE_TARGETS`:
-
-```json
-{"targets": [{
-  "name": "my-staging",
-  "description": "Checkout service, local",
-  "setup_url": "http://127.0.0.1:4000/test/{namespace}/setup",
-  "webhook_url": "http://127.0.0.1:4000/test/{namespace}/webhooks/razorpay",
-  "state_url": "http://127.0.0.1:4000/test/{namespace}/state",
-  "secret_env": "MY_TEST_WEBHOOK_SECRET",
-  "fault_hooks": false,
-  "allow_remote": false
-}]}
-```
-
-A target that is not on loopback also needs `allow_remote: true`, HTTPS, a public address and `QUIRKETTLE_ALLOW_REMOTE=1`.
-
-With `fault_hooks: true`, your test build must honour the `X-Quirkettle-Fault` header: commit and then stall for `timeout_after_commit`, and fail the write for `storage_unavailable`. Without it, scenarios that need these faults are `unknown` and send nothing.
+To run scenarios against your own code, see [Test your own backend](your-backend.md).

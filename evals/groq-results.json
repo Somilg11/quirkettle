@@ -1,0 +1,429 @@
+{
+  "author": "groq",
+  "model": "openai/gpt-oss-20b",
+  "total": 24,
+  "valid": 11,
+  "provider_unavailable": 3,
+  "valid_first_try": 7,
+  "faithful": 11,
+  "drafts_missing_core_checks": 10,
+  "unique_scenarios": 11,
+  "failures_found_on_buggy": 8,
+  "non_pass_on_fixed": 0,
+  "reproduced": 11,
+  "cases": [
+    {
+      "hypothesis": "A shopper pays once but we get told about it three separate times",
+      "source": "ai",
+      "valid": true,
+      "attempts": 2,
+      "missing_features": [],
+      "added_checks": [
+        "fulfillment_count"
+      ],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: fulfillment_count",
+        "the first answer was invalid and was repaired once"
+      ],
+      "yaml": "version: 1\nname: duplicate-payment-events\ndescription: Scenario tests that receiving the same payment captured notification multiple times does not double count the capture.\nsource: ai\nseed: 1744765028\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.captured\n    id: event_cap_01\n    payment_id: pay_demo_01\n  - event: payment.captured\n    id: event_cap_01\n    payment_id: pay_demo_01\n  - event: payment.captured\n    id: event_cap_01\n    payment_id: pay_demo_01\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: payment_status\n    payment_id: pay_demo_01\n    expected: captured\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: currency\n    expected: INR\n  - invariant: no_state_regression\n    expected: true\n  - invariant: refund_within_captured\n    expected: true\n  - invariant: refunded_amount_paise\n    expected: 0\n  - invariant: fulfillment_count\n    expected: 1\n"
+    },
+    {
+      "hypothesis": "Two webhook workers pick up the same captured notification at the same instant",
+      "source": "ai",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [
+        "fulfillment_count"
+      ],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: fulfillment_count"
+      ],
+      "yaml": "version: 1\nname: duplicate-captured-notification\ndescription: Test handling of duplicate payment.captured deliveries by two workers simultaneously.\nsource: ai\nseed: 3311015196\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - parallel:\n      - event: payment.captured\n        id: event_cap_01\n        payment_id: pay_demo_01\n      - event: payment.captured\n        id: event_cap_01\n        payment_id: pay_demo_01\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: payment_status\n    payment_id: pay_demo_01\n    expected: captured\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: refunded_amount_paise\n    expected: 0\n  - invariant: no_state_regression\n    expected: true\n  - invariant: fulfillment_count\n    expected: 1\n"
+    },
+    {
+      "hypothesis": "Our server saved the order but was too slow to answer Razorpay",
+      "source": "offline",
+      "valid": false,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "",
+      "fixed": "",
+      "reproduced": false,
+      "notes": [
+        "groq did not produce a scenario (provider refused the request or its own output (400)); the offline composer was used instead",
+        "recognised: timeout after commit"
+      ],
+      "yaml": "version: 1\nname: our-server-saved-the-order-but-was-too-slow-to-answer-razorp\ndescription: Our server saved the order but was too slow to answer Razorpay\nsource: offline\nseed: 2213742542\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - event: payment.captured\n    id: event_cap_01\n    fault: timeout_after_commit\n    fault_attempts: 1\n    retries: 1\n    retry_backoff_ms: 30\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "The authorized webhook shows up long after the money was captured",
+      "source": "ai",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [
+        "fulfillment_count"
+      ],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: fulfillment_count"
+      ],
+      "yaml": "version: 1\nname: authorized-late-after-captured-test\ndescription: Tests that a payment.authorized event can arrive after payment.captured\nsource: ai\nseed: 430445431\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.captured\n    id: event_cap_01\n    payment_id: pay_demo_01\n  - event: payment.authorized\n    id: event_cap_02\n    payment_id: pay_demo_01\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: payment_status\n    payment_id: pay_demo_01\n    expected: captured\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n  - invariant: fulfillment_count\n    expected: 1\n"
+    },
+    {
+      "hypothesis": "Someone posts a fake captured webhook to our endpoint",
+      "source": "ai",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [
+        "order_status",
+        "fulfillment_count",
+        "captured_amount_paise",
+        "no_state_regression"
+      ],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: order_status, fulfillment_count, captured_amount_paise, no_state_regression"
+      ],
+      "yaml": "version: 1\nname: reject-fake-captured-webhook\ndescription: Tests that a tampered payment.captured webhook is rejected without state mutation.\nsource: ai\nseed: 1508568619\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.captured\n    id: event_cap_01\n    payment_id: pay_demo_01\n    fault: tampered_body\n    fault_attempts: 1\nassert:\n  - invariant: rejected_without_mutation\n    expected: true\n  - invariant: order_status\n    expected: created\n  - invariant: fulfillment_count\n    expected: 0\n  - invariant: captured_amount_paise\n    expected: 0\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "A webhook arrives without a signature header",
+      "source": "ai",
+      "valid": true,
+      "attempts": 2,
+      "missing_features": [],
+      "added_checks": [
+        "order_status",
+        "fulfillment_count",
+        "captured_amount_paise",
+        "no_state_regression"
+      ],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: order_status, fulfillment_count, captured_amount_paise, no_state_regression",
+        "the first answer was invalid and was repaired once"
+      ],
+      "yaml": "version: 1\nname: webhook-missing-signature\ndescription: Webhook arrives without a signature header and should be rejected.\nsource: ai\nseed: 906481053\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.failed\n    id: event_cap_01\n    payment_id: pay_demo_01\n    fault: missing_signature\n    fault_attempts: 1\nassert:\n  - invariant: rejected_without_mutation\n    expected: true\n  - invariant: order_status\n    expected: created\n  - invariant: fulfillment_count\n    expected: 0\n  - invariant: captured_amount_paise\n    expected: 0\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Postgres is unavailable while a capture is being recorded",
+      "source": "ai",
+      "valid": true,
+      "attempts": 2,
+      "missing_features": [],
+      "added_checks": [
+        "fulfillment_count",
+        "no_state_regression"
+      ],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: fulfillment_count, no_state_regression",
+        "the first answer was invalid and was repaired once"
+      ],
+      "yaml": "version: 1\nname: capture-storage-issue\ndescription: Test scenario where Postgres is unavailable during capture delivery leading to no acknowledgment.\nsource: ai\nseed: 1561061925\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_cap_01\n    payment_id: pay_demo_01\n  - event: payment.captured\n    id: event_cap_02\n    payment_id: pay_demo_01\n    fault: storage_unavailable\n    fault_attempts: 1\nassert:\n  - invariant: order_status\n    expected: attempted\n  - invariant: payment_status\n    payment_id: pay_demo_01\n    expected: authorized\n  - invariant: captured_amount_paise\n    expected: 0\n  - invariant: no_false_acknowledgment\n    expected: true\n  - invariant: fulfillment_count\n    expected: 0\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "The customer's card is declined and they pay with UPI instead",
+      "source": "offline",
+      "valid": false,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "",
+      "fixed": "",
+      "reproduced": false,
+      "notes": [
+        "groq did not produce a scenario (provider refused the request or its own output (400)); the offline composer was used instead",
+        "no known failure pattern was recognised; this is the plain lifecycle"
+      ],
+      "yaml": "version: 1\nname: the-customer-s-card-is-declined-and-they-pay-with-upi-instea\ndescription: The customer's card is declined and they pay with UPI instead\nsource: offline\nseed: 3004870289\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - event: payment.captured\n    id: event_cap_01\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "A partial refund is reported twice",
+      "source": "offline",
+      "valid": false,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "",
+      "fixed": "",
+      "reproduced": false,
+      "notes": [
+        "groq did not produce a scenario (provider refused the request or its own output (400)); the offline composer was used instead",
+        "recognised: refund, duplicate delivery"
+      ],
+      "yaml": "version: 1\nname: a-partial-refund-is-reported-twice\ndescription: A partial refund is reported twice\nsource: offline\nseed: 1412431906\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - event: payment.captured\n    id: event_cap_01\n  - event: refund.processed\n    id: event_rfp_01\n    refund_id: rfnd_demo_01\n    refund_amount_paise: 50000\n  - event: refund.processed\n    id: event_rfp_01\n    refund_id: rfnd_demo_01\n    refund_amount_paise: 50000\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n  - invariant: refunded_amount_paise\n    expected: 50000\n  - invariant: refund_within_captured\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Refund webhooks race each other on two pods",
+      "source": "offline",
+      "valid": false,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "",
+      "fixed": "",
+      "reproduced": false,
+      "notes": [
+        "groq did not produce a scenario (provider is unavailable: answered 429); the offline composer was used instead",
+        "recognised: concurrent delivery, refund"
+      ],
+      "yaml": "version: 1\nname: refund-webhooks-race-each-other-on-two-pods\ndescription: Refund webhooks race each other on two pods\nsource: offline\nseed: 2946246510\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - event: payment.captured\n    id: event_cap_01\n  - parallel:\n      - event: refund.processed\n        id: event_rfp_01\n        refund_id: rfnd_demo_01\n        refund_amount_paise: 50000\n      - event: refund.processed\n        id: event_rfp_01\n        refund_id: rfnd_demo_01\n        refund_amount_paise: 50000\n      - event: refund.processed\n        id: event_rfp_01\n        refund_id: rfnd_demo_01\n        refund_amount_paise: 50000\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n  - invariant: refunded_amount_paise\n    expected: 50000\n  - invariant: refund_within_captured\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Razorpay sends an event type we have never seen",
+      "source": "offline",
+      "valid": false,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "",
+      "fixed": "",
+      "reproduced": false,
+      "notes": [
+        "groq did not produce a scenario (provider is unavailable: answered 429); the offline composer was used instead",
+        "recognised: unsupported event"
+      ],
+      "yaml": "version: 1\nname: razorpay-sends-an-event-type-we-have-never-seen\ndescription: Razorpay sends an event type we have never seen\nsource: offline\nseed: 1045708528\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - event: payment.captured\n    id: event_cap_01\n  - event: quirkettle.unknown\n    id: event_unknown_01\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "The load balancer drops the connection before our app sees the request",
+      "source": "ai",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [
+        "order_status",
+        "fulfillment_count",
+        "captured_amount_paise",
+        "no_state_regression"
+      ],
+      "buggy": "pass",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: order_status, fulfillment_count, captured_amount_paise, no_state_regression"
+      ],
+      "yaml": "version: 1\nname: payment-connection-drop\ndescription: Load balancer drops the connection before our app receives the webhook.\nsource: ai\nseed: 2679816261\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.failed\n    id: event_cap_01\n    payment_id: pay_demo_01\n    fault: connection_drop\n    fault_attempts: 1\nassert:\n  - invariant: order_status\n    expected: created\n  - invariant: fulfillment_count\n    expected: 0\n  - invariant: captured_amount_paise\n    expected: 0\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Our 200 response is lost and Razorpay delivers the event again",
+      "source": "offline",
+      "valid": false,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "",
+      "fixed": "",
+      "reproduced": false,
+      "notes": [
+        "groq did not produce a scenario (invalid scenario: name: must be kebab-case, at most 80 characters); the offline composer was used instead",
+        "recognised: lost response, duplicate delivery"
+      ],
+      "yaml": "version: 1\nname: our-200-response-is-lost-and-razorpay-delivers-the-event-aga\ndescription: Our 200 response is lost and Razorpay delivers the event again\nsource: offline\nseed: 1253937618\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - event: payment.captured\n    id: event_cap_01\n    fault: response_lost\n    fault_attempts: 1\n    retries: 1\n    retry_backoff_ms: 30\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Events for one payment arrive out of order",
+      "source": "offline",
+      "valid": false,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "",
+      "fixed": "",
+      "reproduced": false,
+      "notes": [
+        "groq did not produce a scenario (provider refused the request or its own output (400)); the offline composer was used instead",
+        "recognised: seeded reordering"
+      ],
+      "yaml": "version: 1\nname: events-for-one-payment-arrive-out-of-order\ndescription: Events for one payment arrive out of order\nsource: offline\nseed: 35343309\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - shuffle:\n      - event: payment.authorized\n        id: event_auth_01\n      - event: payment.captured\n        id: event_cap_01\n      - event: order.paid\n        id: event_paid_01\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "What if capture arrives before authorization and the gateway retries twice?",
+      "source": "offline",
+      "valid": false,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "",
+      "fixed": "",
+      "reproduced": false,
+      "notes": [
+        "groq did not produce a scenario (provider is unavailable: answered 429); the offline composer was used instead",
+        "recognised: late authorization, timeout after commit, duplicate delivery"
+      ],
+      "yaml": "version: 1\nname: what-if-capture-arrives-before-authorization-and-the-gateway\ndescription: What if capture arrives before authorization and the gateway retries twice?\nsource: offline\nseed: 182127789\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.captured\n    id: event_cap_01\n    fault: timeout_after_commit\n    fault_attempts: 2\n    retries: 2\n    retry_backoff_ms: 30\n  - event: payment.authorized\n    id: event_auth_01\n    delay_ms: 40\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "The database fails twice and then recovers",
+      "source": "offline",
+      "valid": false,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "",
+      "fixed": "",
+      "reproduced": false,
+      "notes": [
+        "groq did not produce a scenario (invalid scenario: steps[0].id: must look like event_cap_01 (and 2 more)); the offline composer was used instead",
+        "recognised: storage failure, duplicate delivery"
+      ],
+      "yaml": "version: 1\nname: the-database-fails-twice-and-then-recovers\ndescription: The database fails twice and then recovers\nsource: offline\nseed: 1701122837\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - event: payment.captured\n    id: event_cap_01\n    fault: storage_unavailable\n    fault_attempts: 2\n    retries: 2\n    retry_backoff_ms: 30\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n  - invariant: no_false_acknowledgment\n    expected: true\n"
+    },
+    {
+      "hypothesis": "The refund shows up before we know about the capture",
+      "source": "ai",
+      "valid": true,
+      "attempts": 2,
+      "missing_features": [],
+      "added_checks": [
+        "order_status",
+        "fulfillment_count",
+        "captured_amount_paise",
+        "no_state_regression",
+        "refunded_amount_paise"
+      ],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: order_status, fulfillment_count, captured_amount_paise, no_state_regression, refunded_amount_paise",
+        "the first answer was invalid and was repaired once"
+      ],
+      "yaml": "version: 1\nname: refund-before-capture-rejection\ndescription: Test refund event before capture is rejected\nsource: ai\nseed: 2553940627\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: refund.created\n    id: event_cap_01\n    payment_id: pay_demo_01\n    refund_id: rfnd_demo_01\n    refund_amount_paise: 50000\n    fault: tampered_body\n    fault_attempts: 1\n  - event: payment.captured\n    id: event_cap_02\n    payment_id: pay_demo_01\nassert:\n  - invariant: rejected_without_mutation\n    expected: true\n  - invariant: refund_within_captured\n    expected: true\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n  - invariant: refunded_amount_paise\n    expected: 0\n"
+    },
+    {
+      "hypothesis": "Order paid and payment captured are handled simultaneously",
+      "source": "ai",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [
+        "fulfillment_count",
+        "no_state_regression"
+      ],
+      "buggy": "pass",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: fulfillment_count, no_state_regression"
+      ],
+      "yaml": "version: 1\nname: simultaneous-payment-and-order-paid\ndescription: Order paid and payment captured events are delivered simultaneously.\nsource: ai\nseed: 1663072984\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - parallel:\n      - event: payment.captured\n        id: event_cap_01\n        payment_id: pay_demo_01\n      - event: order.paid\n        id: event_cap_02\n        payment_id: pay_demo_01\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: payment_status\n    payment_id: pay_demo_01\n    expected: captured\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: currency\n    expected: INR\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "An attacker replays a captured body with a modified amount",
+      "source": "ai",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [
+        "order_status",
+        "fulfillment_count",
+        "captured_amount_paise",
+        "no_state_regression"
+      ],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: order_status, fulfillment_count, captured_amount_paise, no_state_regression"
+      ],
+      "yaml": "version: 1\nname: tampered-body-replay-test\ndescription: Test that a tampered payment.captured event with modified amount is rejected and does not alter state.\nsource: ai\nseed: 1391064154\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.captured\n    id: event_cap_01\n    payment_id: pay_demo_01\n  - event: payment.captured\n    id: event_cap_01\n    payment_id: pay_demo_01\n    fault: tampered_body\n    fault_attempts: 1\nassert:\n  - invariant: rejected_without_mutation\n    expected: true\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "The gateway gives up waiting and resends the capture three times",
+      "source": "offline",
+      "valid": false,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "",
+      "fixed": "",
+      "reproduced": false,
+      "notes": [
+        "groq did not produce a scenario (provider refused the request or its own output (400)); the offline composer was used instead",
+        "no known failure pattern was recognised; this is the plain lifecycle"
+      ],
+      "yaml": "version: 1\nname: the-gateway-gives-up-waiting-and-resends-the-capture-three-t\ndescription: The gateway gives up waiting and resends the capture three times\nsource: offline\nseed: 2345135640\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - event: payment.captured\n    id: event_cap_01\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Refund speed changes after the refund was processed",
+      "source": "offline",
+      "valid": false,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "",
+      "fixed": "",
+      "reproduced": false,
+      "notes": [
+        "groq did not produce a scenario (provider refused the request or its own output (400)); the offline composer was used instead",
+        "recognised: refund"
+      ],
+      "yaml": "version: 1\nname: refund-speed-changes-after-the-refund-was-processed\ndescription: Refund speed changes after the refund was processed\nsource: offline\nseed: 3021605339\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - event: payment.captured\n    id: event_cap_01\n  - event: refund.processed\n    id: event_rfp_01\n    refund_id: rfnd_demo_01\n    refund_amount_paise: 50000\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n  - invariant: refunded_amount_paise\n    expected: 50000\n  - invariant: refund_within_captured\n    expected: true\n"
+    },
+    {
+      "hypothesis": "The first payment fails, the second succeeds, and the old failure is delivered late",
+      "source": "offline",
+      "valid": false,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "",
+      "fixed": "",
+      "reproduced": false,
+      "notes": [
+        "groq did not produce a scenario (invalid scenario: assert[9]: rejected_without_mutation needs a tampered or unsigned delivery (and 1 more)); the offline composer was used instead",
+        "recognised: failed payment, then another"
+      ],
+      "yaml": "version: 1\nname: the-first-payment-fails-the-second-succeeds-and-the-old-fail\ndescription: The first payment fails, the second succeeds, and the old failure is delivered late\nsource: offline\nseed: 1062254642\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.failed\n    id: event_fail_01\n  - event: payment.authorized\n    id: event_auth_01\n    payment_id: pay_demo_02\n  - event: payment.captured\n    id: event_cap_02\n    payment_id: pay_demo_02\n  - event: payment.failed\n    id: event_fail_01\n    delay_ms: 20\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Duplicate captures hit us concurrently during a flash sale",
+      "source": "offline",
+      "valid": false,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "",
+      "fixed": "",
+      "reproduced": false,
+      "notes": [
+        "groq did not produce a scenario (provider refused the request or its own output (400)); the offline composer was used instead",
+        "recognised: concurrent delivery, duplicate delivery"
+      ],
+      "yaml": "version: 1\nname: duplicate-captures-hit-us-concurrently-during-a-flash-sale\ndescription: Duplicate captures hit us concurrently during a flash sale\nsource: offline\nseed: 3584476241\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - parallel:\n      - event: payment.captured\n        id: event_cap_01\n      - event: payment.captured\n        id: event_cap_01\n      - event: payment.captured\n        id: event_cap_01\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Everything works normally from authorization to order paid",
+      "source": "ai",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "pass",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [],
+      "yaml": "version: 1\nname: payment-lifecycle-normal\ndescription: All events delivered in correct order without faults.\nsource: ai\nseed: 496392766\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_cap_01\n    payment_id: pay_demo_01\n  - event: payment.captured\n    id: event_cap_02\n    payment_id: pay_demo_01\n  - event: order.paid\n    id: event_cap_03\n    payment_id: pay_demo_01\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: payment_status\n    payment_id: pay_demo_01\n    expected: captured\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: refunded_amount_paise\n    expected: 0\n  - invariant: currency\n    expected: INR\n  - invariant: refund_within_captured\n    expected: true\n  - invariant: no_state_regression\n    expected: true\n"
+    }
+  ]
+}

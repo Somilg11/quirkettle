@@ -11,16 +11,27 @@ export interface Loaded<T> {
   error?: string;
 }
 
-/** Loads once per key. load must depend only on key. */
+/** Loads once per key, retrying while the API is away. load must depend only on key. */
 export function useLoad<T>(load: (s: AbortSignal) => Promise<T>, key = ""): Loaded<T> {
   const [state, setState] = useState<{ key: string } & Loaded<T>>({ key });
   useEffect(() => {
     const c = new AbortController();
-    load(c.signal).then(
-      (data) => setState({ key, data }),
-      (e) => c.signal.aborted || setState({ key, error: message(e) }),
-    );
-    return () => c.abort();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const attempt = async () => {
+      try {
+        const data = await load(c.signal);
+        setState({ key, data });
+      } catch (e) {
+        if (c.signal.aborted) return;
+        setState({ key, error: message(e) });
+        if (unreachable(e)) timer = setTimeout(attempt, 1500);
+      }
+    };
+    void attempt();
+    return () => {
+      c.abort();
+      clearTimeout(timer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- load is identified by key
   }, [key]);
   return state.key === key ? state : {};

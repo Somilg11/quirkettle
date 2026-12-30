@@ -160,7 +160,7 @@ func (a *Author) Comment(ctx context.Context, r *engine.Run) (*Commentary, error
 	out := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"text", "evidence"},
 		"properties": map[string]any{"text": map[string]any{"type": "string"},
 			"evidence": map[string]any{"type": "array", "items": map[string]any{"type": "integer"}}}}
-	raw, err := a.Provider.Generate(ctx, system, string(ev), out)
+	raw, err := a.generate(ctx, system, string(ev), out)
 	if err != nil {
 		return nil, err
 	}

@@ -308,3 +308,11 @@ func TestMissingFeatures(t *testing.T) {
 		t.Errorf("got %v", got)
 	}
 }
+
+func TestModelTextHasNoEmDashes(t *testing.T) {
+	a := &Author{Provider: &fake{answers: []string{"{\"a\":\"one \u2014 two\u2014three\",\"b\":\"four \\u2014 five\"}"}}}
+	raw, err := a.generate(context.Background(), "", "", nil)
+	if want := `{"a":"one, two, three","b":"four, five"}`; err != nil || string(raw) != want {
+		t.Fatalf("got %s, %v", raw, err)
+	}
+}

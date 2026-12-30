@@ -197,7 +197,7 @@ func (a *Author) propose(ctx context.Context, hypothesis string) (*Suggestion, e
 		if problem != nil {
 			prompt += "\n\nYour previous answer was refused: " + details(problem) + "\nReturn a corrected scenario."
 		}
-		raw, err := a.Provider.Generate(ctx, systemPrompt(), prompt, schema())
+		raw, err := a.generate(ctx, systemPrompt(), prompt, schema())
 		if errors.Is(err, errRefused) {
 			problem = err
 			continue
@@ -343,4 +343,13 @@ func suggestion(s *scenario.Scenario, src scenario.Source) (*Suggestion, error) 
 		return nil, err
 	}
 	return &Suggestion{Source: src, YAML: string(y), Plan: plan, Notes: []string{}, Added: []string{}, Attempts: 1}, nil
+}
+
+var dashes = strings.NewReplacer(" \u2014 ", ", ", "\u2014", ", ", ` \u2014 `, ", ", `\u2014`, ", ")
+
+// generate asks the provider and replaces em dashes, raw or JSON-escaped, which
+// this product does not use in its text.
+func (a *Author) generate(ctx context.Context, system, user string, schema map[string]any) ([]byte, error) {
+	raw, err := a.Provider.Generate(ctx, system, user, schema)
+	return []byte(dashes.Replace(string(raw))), err
 }

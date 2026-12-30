@@ -12,15 +12,18 @@ export class ApiError extends Error {
 
 async function call<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   let res: Response;
+  // Slightly longer than the API may take, so its own error arrives first.
+  const limit = AbortSignal.timeout(65_000);
   try {
     res = await fetch(`/api${path}`, {
       method: body === undefined ? "GET" : "POST",
       headers: body === undefined ? undefined : { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal,
+      signal: signal ? AbortSignal.any([signal, limit]) : limit,
     });
   } catch (e) {
     if (signal?.aborted) throw e;
+    if (limit.aborted) throw new ApiError("timeout", "The API took too long to answer. Try again.");
     throw new ApiError("unreachable", "The API is not reachable. Start it with: make api");
   }
   const data: unknown = await res.json().catch(() => null);
@@ -30,6 +33,7 @@ async function call<T>(path: string, body?: unknown, signal?: AbortSignal): Prom
     if (!err) throw new ApiError("unreachable", "The API is not reachable. Start it with: make api");
     throw new ApiError(err.code, err.message, err.problems);
   }
+  if (data === null) throw new ApiError("bad_response", "The API sent an answer that could not be read. Try again.");
   return data as T;
 }
 

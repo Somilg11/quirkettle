@@ -14,11 +14,14 @@ STATICCHECK = go run honnef.co/go/tools/cmd/staticcheck@v0.8.2
 # Load optional settings such as API keys without printing them.
 ENV = set -a; [ ! -f .env ] || . ./.env; set +a
 
+# The web server never needs the provider keys.
+NO_KEYS = env -u GEMINI_API_KEY -u GROQ_API_KEY
+
 ## demo: install, build and run the API and dashboard at http://127.0.0.1:3000, or WEB_PORT
 demo: setup
-	cd web && npm run build
+	@$(ENV); cd web && $(NO_KEYS) npm run build
 	go build -o bin/api-$(API_PORT) ./cmd/api
-	@$(ENV); trap 'kill 0' INT TERM EXIT; ./bin/api-$(API_PORT) --listen 127.0.0.1:$(API_PORT) & cd web && npm run start
+	@$(ENV); trap 'kill 0' INT TERM EXIT; ./bin/api-$(API_PORT) --listen 127.0.0.1:$(API_PORT) & cd web && $(NO_KEYS) npm run start
 
 setup: web/node_modules
 	go mod download

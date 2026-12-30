@@ -1,0 +1,392 @@
+{
+  "author": "offline composer",
+  "total": 24,
+  "valid": 24,
+  "provider_unavailable": 0,
+  "valid_first_try": 24,
+  "faithful": 16,
+  "drafts_missing_core_checks": 0,
+  "unique_scenarios": 17,
+  "failures_found_on_buggy": 15,
+  "non_pass_on_fixed": 0,
+  "reproduced": 24,
+  "cases": [
+    {
+      "hypothesis": "A shopper pays once but we get told about it three separate times",
+      "source": "offline",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [
+        "duplicate"
+      ],
+      "added_checks": [],
+      "buggy": "pass",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "no known failure pattern was recognised; this is the plain lifecycle"
+      ],
+      "yaml": "version: 1\nname: a-shopper-pays-once-but-we-get-told-about-it-three-separate-t\ndescription: A shopper pays once but we get told about it three separate times\nsource: offline\nseed: 1744765028\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - event: payment.captured\n    id: event_cap_01\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Two webhook workers pick up the same captured notification at the same instant",
+      "source": "offline",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "recognised: concurrent delivery"
+      ],
+      "yaml": "version: 1\nname: two-webhook-workers-pick-up-the-same-captured-notification-a\ndescription: Two webhook workers pick up the same captured notification at the same instant\nsource: offline\nseed: 3311015196\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - parallel:\n      - event: payment.captured\n        id: event_cap_01\n      - event: payment.captured\n        id: event_cap_01\n      - event: payment.captured\n        id: event_cap_01\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Our server saved the order but was too slow to answer Razorpay",
+      "source": "offline",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "recognised: timeout after commit"
+      ],
+      "yaml": "version: 1\nname: our-server-saved-the-order-but-was-too-slow-to-answer-razorp\ndescription: Our server saved the order but was too slow to answer Razorpay\nsource: offline\nseed: 2213742542\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - event: payment.captured\n    id: event_cap_01\n    fault: timeout_after_commit\n    fault_attempts: 1\n    retries: 1\n    retry_backoff_ms: 30\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "The authorized webhook shows up long after the money was captured",
+      "source": "offline",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "recognised: late authorization"
+      ],
+      "yaml": "version: 1\nname: the-authorized-webhook-shows-up-long-after-the-money-was-cap\ndescription: The authorized webhook shows up long after the money was captured\nsource: offline\nseed: 430445431\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.captured\n    id: event_cap_01\n  - event: payment.authorized\n    id: event_auth_01\n    delay_ms: 40\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Someone posts a fake captured webhook to our endpoint",
+      "source": "offline",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "recognised: tampered body"
+      ],
+      "yaml": "version: 1\nname: someone-posts-a-fake-captured-webhook-to-our-endpoint\ndescription: Someone posts a fake captured webhook to our endpoint\nsource: offline\nseed: 1508568619\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.captured\n    id: event_forged_01\n    fault: tampered_body\nassert:\n  - invariant: order_status\n    expected: created\n  - invariant: fulfillment_count\n    expected: 0\n  - invariant: captured_amount_paise\n    expected: 0\n  - invariant: no_state_regression\n    expected: true\n  - invariant: rejected_without_mutation\n    expected: true\n"
+    },
+    {
+      "hypothesis": "A webhook arrives without a signature header",
+      "source": "offline",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "recognised: missing signature"
+      ],
+      "yaml": "version: 1\nname: a-webhook-arrives-without-a-signature-header\ndescription: A webhook arrives without a signature header\nsource: offline\nseed: 906481053\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.captured\n    id: event_forged_01\n    fault: missing_signature\nassert:\n  - invariant: order_status\n    expected: created\n  - invariant: fulfillment_count\n    expected: 0\n  - invariant: captured_amount_paise\n    expected: 0\n  - invariant: no_state_regression\n    expected: true\n  - invariant: rejected_without_mutation\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Postgres is unavailable while a capture is being recorded",
+      "source": "offline",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [
+        "storage_unavailable"
+      ],
+      "added_checks": [],
+      "buggy": "pass",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "no known failure pattern was recognised; this is the plain lifecycle"
+      ],
+      "yaml": "version: 1\nname: postgres-is-unavailable-while-a-capture-is-being-recorded\ndescription: Postgres is unavailable while a capture is being recorded\nsource: offline\nseed: 1561061925\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - event: payment.captured\n    id: event_cap_01\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "The customer's card is declined and they pay with UPI instead",
+      "source": "offline",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [
+        "payment.failed"
+      ],
+      "added_checks": [],
+      "buggy": "pass",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "no known failure pattern was recognised; this is the plain lifecycle"
+      ],
+      "yaml": "version: 1\nname: the-customer-s-card-is-declined-and-they-pay-with-upi-instea\ndescription: The customer's card is declined and they pay with UPI instead\nsource: offline\nseed: 3004870289\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - event: payment.captured\n    id: event_cap_01\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "A partial refund is reported twice",
+      "source": "offline",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "recognised: refund, duplicate delivery"
+      ],
+      "yaml": "version: 1\nname: a-partial-refund-is-reported-twice\ndescription: A partial refund is reported twice\nsource: offline\nseed: 1412431906\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - event: payment.captured\n    id: event_cap_01\n  - event: refund.processed\n    id: event_rfp_01\n    refund_id: rfnd_demo_01\n    refund_amount_paise: 50000\n  - event: refund.processed\n    id: event_rfp_01\n    refund_id: rfnd_demo_01\n    refund_amount_paise: 50000\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n  - invariant: refunded_amount_paise\n    expected: 50000\n  - invariant: refund_within_captured\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Refund webhooks race each other on two pods",
+      "source": "offline",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "recognised: concurrent delivery, refund"
+      ],
+      "yaml": "version: 1\nname: refund-webhooks-race-each-other-on-two-pods\ndescription: Refund webhooks race each other on two pods\nsource: offline\nseed: 2946246510\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - event: payment.captured\n    id: event_cap_01\n  - parallel:\n      - event: refund.processed\n        id: event_rfp_01\n        refund_id: rfnd_demo_01\n        refund_amount_paise: 50000\n      - event: refund.processed\n        id: event_rfp_01\n        refund_id: rfnd_demo_01\n        refund_amount_paise: 50000\n      - event: refund.processed\n        id: event_rfp_01\n        refund_id: rfnd_demo_01\n        refund_amount_paise: 50000\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n  - invariant: refunded_amount_paise\n    expected: 50000\n  - invariant: refund_within_captured\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Razorpay sends an event type we have never seen",
+      "source": "offline",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "pass",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "recognised: unsupported event"
+      ],
+      "yaml": "version: 1\nname: razorpay-sends-an-event-type-we-have-never-seen\ndescription: Razorpay sends an event type we have never seen\nsource: offline\nseed: 1045708528\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - event: payment.captured\n    id: event_cap_01\n  - event: quirkettle.unknown\n    id: event_unknown_01\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "The load balancer drops the connection before our app sees the request",
+      "source": "offline",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "pass",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "recognised: dropped connection"
+      ],
+      "yaml": "version: 1\nname: the-load-balancer-drops-the-connection-before-our-app-sees-t\ndescription: The load balancer drops the connection before our app sees the request\nsource: offline\nseed: 2679816261\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - event: payment.captured\n    id: event_cap_01\n    fault: connection_drop\n    fault_attempts: 1\n    retries: 1\n    retry_backoff_ms: 30\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Our 200 response is lost and Razorpay delivers the event again",
+      "source": "offline",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "recognised: lost response, duplicate delivery"
+      ],
+      "yaml": "version: 1\nname: our-200-response-is-lost-and-razorpay-delivers-the-event-aga\ndescription: Our 200 response is lost and Razorpay delivers the event again\nsource: offline\nseed: 1253937618\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - event: payment.captured\n    id: event_cap_01\n    fault: response_lost\n    fault_attempts: 1\n    retries: 1\n    retry_backoff_ms: 30\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Events for one payment arrive out of order",
+      "source": "offline",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "recognised: seeded reordering"
+      ],
+      "yaml": "version: 1\nname: events-for-one-payment-arrive-out-of-order\ndescription: Events for one payment arrive out of order\nsource: offline\nseed: 35343309\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - shuffle:\n      - event: payment.authorized\n        id: event_auth_01\n      - event: payment.captured\n        id: event_cap_01\n      - event: order.paid\n        id: event_paid_01\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "What if capture arrives before authorization and the gateway retries twice?",
+      "source": "offline",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "recognised: late authorization, timeout after commit, duplicate delivery"
+      ],
+      "yaml": "version: 1\nname: what-if-capture-arrives-before-authorization-and-the-gateway\ndescription: What if capture arrives before authorization and the gateway retries twice?\nsource: offline\nseed: 182127789\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.captured\n    id: event_cap_01\n    fault: timeout_after_commit\n    fault_attempts: 2\n    retries: 2\n    retry_backoff_ms: 30\n  - event: payment.authorized\n    id: event_auth_01\n    delay_ms: 40\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "The database fails twice and then recovers",
+      "source": "offline",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "recognised: storage failure, duplicate delivery"
+      ],
+      "yaml": "version: 1\nname: the-database-fails-twice-and-then-recovers\ndescription: The database fails twice and then recovers\nsource: offline\nseed: 1701122837\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - event: payment.captured\n    id: event_cap_01\n    fault: storage_unavailable\n    fault_attempts: 2\n    retries: 2\n    retry_backoff_ms: 30\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n  - invariant: no_false_acknowledgment\n    expected: true\n"
+    },
+    {
+      "hypothesis": "The refund shows up before we know about the capture",
+      "source": "offline",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [
+        "refund_first"
+      ],
+      "added_checks": [],
+      "buggy": "pass",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "recognised: refund"
+      ],
+      "yaml": "version: 1\nname: the-refund-shows-up-before-we-know-about-the-capture\ndescription: The refund shows up before we know about the capture\nsource: offline\nseed: 2553940627\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - event: payment.captured\n    id: event_cap_01\n  - event: refund.processed\n    id: event_rfp_01\n    refund_id: rfnd_demo_01\n    refund_amount_paise: 50000\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n  - invariant: refunded_amount_paise\n    expected: 50000\n  - invariant: refund_within_captured\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Order paid and payment captured are handled simultaneously",
+      "source": "offline",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [
+        "order.paid"
+      ],
+      "added_checks": [],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "recognised: concurrent delivery"
+      ],
+      "yaml": "version: 1\nname: order-paid-and-payment-captured-are-handled-simultaneously\ndescription: Order paid and payment captured are handled simultaneously\nsource: offline\nseed: 1663072984\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - parallel:\n      - event: payment.captured\n        id: event_cap_01\n      - event: payment.captured\n        id: event_cap_01\n      - event: payment.captured\n        id: event_cap_01\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "An attacker replays a captured body with a modified amount",
+      "source": "offline",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "recognised: tampered body, duplicate delivery"
+      ],
+      "yaml": "version: 1\nname: an-attacker-replays-a-captured-body-with-a-modified-amount\ndescription: An attacker replays a captured body with a modified amount\nsource: offline\nseed: 1391064154\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.captured\n    id: event_forged_01\n    fault: tampered_body\n  - event: payment.authorized\n    id: event_auth_01\n  - event: payment.captured\n    id: event_cap_01\n  - event: payment.captured\n    id: event_cap_01\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n  - invariant: rejected_without_mutation\n    expected: true\n"
+    },
+    {
+      "hypothesis": "The gateway gives up waiting and resends the capture three times",
+      "source": "offline",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [
+        "timeout_after_commit",
+        "retries:3"
+      ],
+      "added_checks": [],
+      "buggy": "pass",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "no known failure pattern was recognised; this is the plain lifecycle"
+      ],
+      "yaml": "version: 1\nname: the-gateway-gives-up-waiting-and-resends-the-capture-three-t\ndescription: The gateway gives up waiting and resends the capture three times\nsource: offline\nseed: 2345135640\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - event: payment.captured\n    id: event_cap_01\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Refund speed changes after the refund was processed",
+      "source": "offline",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [
+        "refund.speed_changed"
+      ],
+      "added_checks": [],
+      "buggy": "pass",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "recognised: refund"
+      ],
+      "yaml": "version: 1\nname: refund-speed-changes-after-the-refund-was-processed\ndescription: Refund speed changes after the refund was processed\nsource: offline\nseed: 3021605339\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - event: payment.captured\n    id: event_cap_01\n  - event: refund.processed\n    id: event_rfp_01\n    refund_id: rfnd_demo_01\n    refund_amount_paise: 50000\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n  - invariant: refunded_amount_paise\n    expected: 50000\n  - invariant: refund_within_captured\n    expected: true\n"
+    },
+    {
+      "hypothesis": "The first payment fails, the second succeeds, and the old failure is delivered late",
+      "source": "offline",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "recognised: failed payment, then another"
+      ],
+      "yaml": "version: 1\nname: the-first-payment-fails-the-second-succeeds-and-the-old-fail\ndescription: The first payment fails, the second succeeds, and the old failure is delivered late\nsource: offline\nseed: 1062254642\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.failed\n    id: event_fail_01\n  - event: payment.authorized\n    id: event_auth_01\n    payment_id: pay_demo_02\n  - event: payment.captured\n    id: event_cap_02\n    payment_id: pay_demo_02\n  - event: payment.failed\n    id: event_fail_01\n    delay_ms: 20\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Duplicate captures hit us concurrently during a flash sale",
+      "source": "offline",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "recognised: concurrent delivery, duplicate delivery"
+      ],
+      "yaml": "version: 1\nname: duplicate-captures-hit-us-concurrently-during-a-flash-sale\ndescription: Duplicate captures hit us concurrently during a flash sale\nsource: offline\nseed: 3584476241\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - parallel:\n      - event: payment.captured\n        id: event_cap_01\n      - event: payment.captured\n        id: event_cap_01\n      - event: payment.captured\n        id: event_cap_01\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Everything works normally from authorization to order paid",
+      "source": "offline",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [
+        "order.paid"
+      ],
+      "added_checks": [],
+      "buggy": "pass",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "no known failure pattern was recognised; this is the plain lifecycle"
+      ],
+      "yaml": "version: 1\nname: everything-works-normally-from-authorization-to-order-paid\ndescription: Everything works normally from authorization to order paid\nsource: offline\nseed: 496392766\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - event: payment.captured\n    id: event_cap_01\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    }
+  ]
+}

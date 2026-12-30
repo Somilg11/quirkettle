@@ -1,0 +1,158 @@
+{
+ "note": "Written after the offline composer and not used to tune it. Same author, so not an independent benchmark. 'include' lists features a faithful scenario must contain.",
+ "hypotheses": [
+  {
+   "text": "A shopper pays once but we get told about it three separate times",
+   "include": [
+    "duplicate"
+   ]
+  },
+  {
+   "text": "Two webhook workers pick up the same captured notification at the same instant",
+   "include": [
+    "parallel"
+   ]
+  },
+  {
+   "text": "Our server saved the order but was too slow to answer Razorpay",
+   "include": [
+    "timeout_after_commit"
+   ]
+  },
+  {
+   "text": "The authorized webhook shows up long after the money was captured",
+   "include": [
+    "late_authorization"
+   ]
+  },
+  {
+   "text": "Someone posts a fake captured webhook to our endpoint",
+   "include": [
+    "tampered_body"
+   ]
+  },
+  {
+   "text": "A webhook arrives without a signature header",
+   "include": [
+    "missing_signature"
+   ]
+  },
+  {
+   "text": "Postgres is unavailable while a capture is being recorded",
+   "include": [
+    "storage_unavailable"
+   ]
+  },
+  {
+   "text": "The customer's card is declined and they pay with UPI instead",
+   "include": [
+    "payment.failed",
+    "payment.captured"
+   ]
+  },
+  {
+   "text": "A partial refund is reported twice",
+   "include": [
+    "refund.processed",
+    "duplicate"
+   ]
+  },
+  {
+   "text": "Refund webhooks race each other on two pods",
+   "include": [
+    "refund.processed",
+    "parallel"
+   ]
+  },
+  {
+   "text": "Razorpay sends an event type we have never seen",
+   "include": [
+    "quirkettle.unknown"
+   ]
+  },
+  {
+   "text": "The load balancer drops the connection before our app sees the request",
+   "include": [
+    "connection_drop"
+   ]
+  },
+  {
+   "text": "Our 200 response is lost and Razorpay delivers the event again",
+   "include": [
+    "response_lost"
+   ]
+  },
+  {
+   "text": "Events for one payment arrive out of order",
+   "include": [
+    "reordered"
+   ]
+  },
+  {
+   "text": "What if capture arrives before authorization and the gateway retries twice?",
+   "include": [
+    "late_authorization",
+    "retries:2"
+   ]
+  },
+  {
+   "text": "The database fails twice and then recovers",
+   "include": [
+    "storage_unavailable",
+    "retries:2"
+   ]
+  },
+  {
+   "text": "The refund shows up before we know about the capture",
+   "include": [
+    "refund_first"
+   ]
+  },
+  {
+   "text": "Order paid and payment captured are handled simultaneously",
+   "include": [
+    "parallel",
+    "order.paid"
+   ]
+  },
+  {
+   "text": "An attacker replays a captured body with a modified amount",
+   "include": [
+    "tampered_body"
+   ]
+  },
+  {
+   "text": "The gateway gives up waiting and resends the capture three times",
+   "include": [
+    "timeout_after_commit",
+    "retries:3"
+   ]
+  },
+  {
+   "text": "Refund speed changes after the refund was processed",
+   "include": [
+    "refund.speed_changed"
+   ]
+  },
+  {
+   "text": "The first payment fails, the second succeeds, and the old failure is delivered late",
+   "include": [
+    "payment.failed",
+    "payment.captured"
+   ]
+  },
+  {
+   "text": "Duplicate captures hit us concurrently during a flash sale",
+   "include": [
+    "parallel"
+   ]
+  },
+  {
+   "text": "Everything works normally from authorization to order paid",
+   "include": [
+    "payment.authorized",
+    "order.paid"
+   ]
+  }
+ ]
+}

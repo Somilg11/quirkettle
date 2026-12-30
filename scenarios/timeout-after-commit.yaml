@@ -1,0 +1,28 @@
+version: 1
+name: timeout-after-commit
+description: The merchant commits but answers too late, so the gateway sends the event again.
+source: curated
+seed: 42
+timeout_ms: 300
+fixture:
+  order_id: order_demo_01
+  payment_id: pay_demo_01
+  amount_paise: 125000
+  currency: INR
+steps:
+  - event: payment.captured
+    id: event_cap_01
+    fault: timeout_after_commit
+    retries: 2
+    retry_backoff_ms: 30
+assert:
+  - invariant: order_status
+    expected: paid
+  - invariant: fulfillment_count
+    expected: 1
+  - invariant: captured_amount_paise
+    expected: 125000
+  - invariant: currency
+    expected: INR
+  - invariant: no_state_regression
+    expected: true

@@ -1,0 +1,15 @@
+.quirkettle/
+bin/
+reports/
+*.db
+*.db-shm
+*.db-wal
+.env
+node_modules/
+.next/
+.next-alt/
+next-env.d.ts
+*.tsbuildinfo
+web/test-results/
+web/playwright-report/
+.DS_Store

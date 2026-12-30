@@ -1,0 +1,37 @@
+version: 1
+name: unsupported-events
+description: An unknown event name and a refund speed change arrive. Neither may move state or money.
+source: curated
+seed: 42
+timeout_ms: 1000
+fixture:
+  order_id: order_demo_01
+  payment_id: pay_demo_01
+  amount_paise: 125000
+  currency: INR
+steps:
+  - event: payment.captured
+    id: event_cap_01
+  - event: refund.processed
+    id: event_rfp_01
+    refund_id: rfnd_demo_01
+    refund_amount_paise: 40000
+  - event: refund.speed_changed
+    id: event_rfs_01
+    refund_id: rfnd_demo_01
+    refund_amount_paise: 40000
+  - event: quirkettle.unknown
+    id: event_unknown_01
+assert:
+  - invariant: order_status
+    expected: paid
+  - invariant: fulfillment_count
+    expected: 1
+  - invariant: captured_amount_paise
+    expected: 125000
+  - invariant: currency
+    expected: INR
+  - invariant: no_state_regression
+    expected: true
+  - invariant: refunded_amount_paise
+    expected: 40000

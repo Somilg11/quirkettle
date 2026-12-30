@@ -1,0 +1,30 @@
+version: 1
+name: captured-before-authorized
+description: The older authorized event arrives after capture. The paid order must not move backwards.
+source: curated
+seed: 42
+timeout_ms: 1000
+fixture:
+  order_id: order_demo_01
+  payment_id: pay_demo_01
+  amount_paise: 125000
+  currency: INR
+steps:
+  - event: payment.captured
+    id: event_cap_01
+  - event: payment.authorized
+    id: event_auth_01
+    delay_ms: 40
+assert:
+  - invariant: order_status
+    expected: paid
+  - invariant: fulfillment_count
+    expected: 1
+  - invariant: captured_amount_paise
+    expected: 125000
+  - invariant: currency
+    expected: INR
+  - invariant: no_state_regression
+    expected: true
+  - invariant: payment_status
+    expected: captured

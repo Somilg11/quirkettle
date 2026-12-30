@@ -1,0 +1,40 @@
+version: 1
+name: failed-then-successful-payment
+description: One payment fails, a second payment on the same order succeeds, then the old failure is redelivered.
+source: curated
+seed: 42
+timeout_ms: 1000
+fixture:
+  order_id: order_demo_01
+  payment_id: pay_demo_01
+  amount_paise: 125000
+  currency: INR
+steps:
+  - event: payment.failed
+    id: event_fail_01
+  - event: payment.captured
+    id: event_cap_02
+    payment_id: pay_demo_02
+  - event: order.paid
+    id: event_paid_02
+    payment_id: pay_demo_02
+  - event: payment.failed
+    id: event_fail_01
+    delay_ms: 20
+assert:
+  - invariant: order_status
+    expected: paid
+  - invariant: fulfillment_count
+    expected: 1
+  - invariant: captured_amount_paise
+    expected: 125000
+  - invariant: currency
+    expected: INR
+  - invariant: no_state_regression
+    expected: true
+  - invariant: payment_status
+    payment_id: pay_demo_01
+    expected: failed
+  - invariant: payment_status
+    payment_id: pay_demo_02
+    expected: captured

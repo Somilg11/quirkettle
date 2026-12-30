@@ -1,0 +1,34 @@
+version: 1
+name: concurrent-duplicate-capture
+description: Four copies of one captured event arrive together. Concurrent processing must not fulfill twice.
+source: curated
+seed: 42
+timeout_ms: 1000
+fixture:
+  order_id: order_demo_01
+  payment_id: pay_demo_01
+  amount_paise: 125000
+  currency: INR
+steps:
+  - event: payment.authorized
+    id: event_auth_01
+  - parallel:
+      - event: payment.captured
+        id: event_cap_01
+      - event: payment.captured
+        id: event_cap_01
+      - event: payment.captured
+        id: event_cap_01
+      - event: payment.captured
+        id: event_cap_01
+assert:
+  - invariant: order_status
+    expected: paid
+  - invariant: fulfillment_count
+    expected: 1
+  - invariant: captured_amount_paise
+    expected: 125000
+  - invariant: currency
+    expected: INR
+  - invariant: no_state_regression
+    expected: true

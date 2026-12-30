@@ -1,0 +1,472 @@
+{
+  "author": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "total": 24,
+  "valid": 23,
+  "provider_unavailable": 1,
+  "valid_first_try": 20,
+  "faithful": 20,
+  "drafts_missing_core_checks": 23,
+  "unique_scenarios": 23,
+  "failures_found_on_buggy": 18,
+  "non_pass_on_fixed": 0,
+  "reproduced": 23,
+  "cases": [
+    {
+      "hypothesis": "A shopper pays once but we get told about it three separate times",
+      "source": "ai",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [
+        "order_status",
+        "fulfillment_count"
+      ],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: order_status, fulfillment_count"
+      ],
+      "yaml": "version: 1\nname: triplicate-payment-captured\ndescription: Verify that receiving three identical payment captured events maintains correct captured amount and no duplicate fulfillment.\nsource: ai\nseed: 1744765028\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_cap_01\n    payment_id: pay_demo_01\n  - event: payment.captured\n    id: event_cap_02\n    payment_id: pay_demo_01\n    delay_ms: 50\n  - event: payment.captured\n    id: event_cap_02\n    payment_id: pay_demo_01\n    delay_ms: 20\n  - event: payment.captured\n    id: event_cap_02\n    payment_id: pay_demo_01\n    delay_ms: 20\nassert:\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n"
+    },
+    {
+      "hypothesis": "Two webhook workers pick up the same captured notification at the same instant",
+      "source": "ai",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [
+        "order_status",
+        "fulfillment_count",
+        "no_state_regression"
+      ],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: order_status, fulfillment_count, no_state_regression"
+      ],
+      "yaml": "version: 1\nname: parallel-captured-delivery\ndescription: Verify handling of parallel identical captured webhook deliveries.\nsource: ai\nseed: 3311015196\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - parallel:\n      - event: payment.captured\n        id: event_cap_01\n        payment_id: pay_demo_01\n      - event: payment.captured\n        id: event_cap_01\n        payment_id: pay_demo_01\nassert:\n  - invariant: payment_status\n    payment_id: pay_demo_01\n    expected: captured\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Our server saved the order but was too slow to answer Razorpay",
+      "source": "ai",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [
+        "fulfillment_count",
+        "captured_amount_paise",
+        "no_state_regression"
+      ],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: fulfillment_count, captured_amount_paise, no_state_regression"
+      ],
+      "yaml": "version: 1\nname: timeout-after-commit-test\ndescription: Verifies behavior when a webhook delivery times out after successfully committing to storage.\nsource: ai\nseed: 2213742542\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.captured\n    id: event_cap_01\n    payment_id: pay_demo_01\n    delay_ms: 50\n    fault: timeout_after_commit\n    fault_attempts: 1\n    retries: 1\n    retry_backoff_ms: 100\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: payment_status\n    payment_id: pay_demo_01\n    expected: captured\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "The authorized webhook shows up long after the money was captured",
+      "source": "ai",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [
+        "captured_amount_paise"
+      ],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: captured_amount_paise"
+      ],
+      "yaml": "version: 1\nname: late-auth-delivery-test\ndescription: Tests handling when payment.authorized arrives after payment.captured.\nsource: ai\nseed: 430445431\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.captured\n    id: event_cap_01\n    payment_id: pay_demo_01\n    delay_ms: 10\n  - event: order.paid\n    id: event_ord_01\n    payment_id: pay_demo_01\n    delay_ms: 20\n  - event: payment.authorized\n    id: event_auth_01\n    payment_id: pay_demo_01\n    delay_ms: 50\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: payment_status\n    payment_id: pay_demo_01\n    expected: captured\n  - invariant: no_state_regression\n    expected: true\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n"
+    },
+    {
+      "hypothesis": "Someone posts a fake captured webhook to our endpoint",
+      "source": "ai",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [
+        "order_status",
+        "fulfillment_count",
+        "captured_amount_paise",
+        "no_state_regression"
+      ],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: order_status, fulfillment_count, captured_amount_paise, no_state_regression"
+      ],
+      "yaml": "version: 1\nname: reject-tampered-payment-captured\ndescription: Verify that tampered webhook bodies are rejected without mutating backend state.\nsource: ai\nseed: 1508568619\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.captured\n    id: event_cap_01\n    payment_id: pay_demo_01\n    fault: tampered_body\n    fault_attempts: 1\n    retry_backoff_ms: 50\nassert:\n  - invariant: rejected_without_mutation\n    expected: true\n  - invariant: order_status\n    expected: created\n  - invariant: fulfillment_count\n    expected: 0\n  - invariant: captured_amount_paise\n    expected: 0\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "A webhook arrives without a signature header",
+      "source": "ai",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [
+        "order_status",
+        "fulfillment_count",
+        "captured_amount_paise",
+        "no_state_regression"
+      ],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: order_status, fulfillment_count, captured_amount_paise, no_state_regression"
+      ],
+      "yaml": "version: 1\nname: missing-signature-refusal\ndescription: Verifies that an unsigned webhook delivery is refused without causing state changes.\nsource: ai\nseed: 906481053\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.captured\n    id: event_cap_01\n    payment_id: pay_demo_01\n    fault: missing_signature\n    fault_attempts: 1\nassert:\n  - invariant: rejected_without_mutation\n    expected: true\n  - invariant: order_status\n    expected: created\n  - invariant: fulfillment_count\n    expected: 0\n  - invariant: captured_amount_paise\n    expected: 0\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Postgres is unavailable while a capture is being recorded",
+      "source": "ai",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [
+        "order_status",
+        "fulfillment_count",
+        "captured_amount_paise",
+        "no_state_regression"
+      ],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: order_status, fulfillment_count, captured_amount_paise, no_state_regression"
+      ],
+      "yaml": "version: 1\nname: storage-failure-on-capture\ndescription: Test handling when storage is unavailable during payment capture delivery.\nsource: ai\nseed: 1561061925\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.captured\n    id: event_cap_01\n    payment_id: pay_demo_01\n    fault: storage_unavailable\n    fault_attempts: 1\n    retries: 1\n    retry_backoff_ms: 50\nassert:\n  - invariant: no_false_acknowledgment\n    expected: true\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "The customer's card is declined and they pay with UPI instead",
+      "source": "ai",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [
+        "fulfillment_count"
+      ],
+      "buggy": "pass",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: fulfillment_count"
+      ],
+      "yaml": "version: 1\nname: card-decline-upi-success\ndescription: This scenario tests a scenario where a card payment fails and the customer successfully pays via UPI.\nsource: ai\nseed: 3004870289\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.failed\n    id: event_fail_01\n    payment_id: pay_demo_01\n  - event: payment.authorized\n    id: event_auth_01\n    payment_id: pay_demo_02\n    delay_ms: 50\n  - event: payment.captured\n    id: event_cap_01\n    payment_id: pay_demo_02\n    delay_ms: 100\n  - event: order.paid\n    id: event_ord_01\n    payment_id: pay_demo_02\n    delay_ms: 150\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: payment_status\n    payment_id: pay_demo_01\n    expected: failed\n  - invariant: payment_status\n    payment_id: pay_demo_02\n    expected: captured\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n  - invariant: fulfillment_count\n    expected: 1\n"
+    },
+    {
+      "hypothesis": "A partial refund is reported twice",
+      "source": "ai",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [
+        "fulfillment_count",
+        "captured_amount_paise",
+        "no_state_regression"
+      ],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: fulfillment_count, captured_amount_paise, no_state_regression"
+      ],
+      "yaml": "version: 1\nname: duplicate-partial-refund\ndescription: Verifies that duplicate delivery of a partial refund does not double-count the refunded amount.\nsource: ai\nseed: 1412431906\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.captured\n    id: event_cap_01\n    payment_id: pay_demo_01\n    delay_ms: 10\n  - event: refund.processed\n    id: event_rfnd_01\n    payment_id: pay_demo_01\n    refund_id: rfnd_demo_01\n    refund_amount_paise: 50000\n    delay_ms: 20\n  - event: refund.processed\n    id: event_rfnd_01\n    payment_id: pay_demo_01\n    refund_id: rfnd_demo_01\n    refund_amount_paise: 50000\n    delay_ms: 20\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: refund_within_captured\n    expected: true\n  - invariant: refunded_amount_paise\n    expected: 50000\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Refund webhooks race each other on two pods",
+      "source": "ai",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [
+        "fulfillment_count",
+        "captured_amount_paise",
+        "no_state_regression"
+      ],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: fulfillment_count, captured_amount_paise, no_state_regression"
+      ],
+      "yaml": "version: 1\nname: refund-race-two-pods\ndescription: Verify concurrent refund webhooks maintain consistent state across multiple backend pods.\nsource: ai\nseed: 2946246510\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.captured\n    id: event_cap_01\n    payment_id: pay_demo_01\n  - parallel:\n      - event: refund.created\n        id: event_ref_01\n        payment_id: pay_demo_01\n        refund_id: rfnd_demo_01\n        refund_amount_paise: 50000\n        delay_ms: 10\n        retries: 1\n        retry_backoff_ms: 50\n      - event: refund.processed\n        id: event_ref_02\n        payment_id: pay_demo_01\n        refund_id: rfnd_demo_01\n        refund_amount_paise: 50000\n        delay_ms: 15\n        retries: 1\n        retry_backoff_ms: 50\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: payment_status\n    payment_id: pay_demo_01\n    expected: captured\n  - invariant: refunded_amount_paise\n    expected: 50000\n  - invariant: refund_within_captured\n    expected: true\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Razorpay sends an event type we have never seen",
+      "source": "ai",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [
+        "fulfillment_count",
+        "captured_amount_paise",
+        "no_state_regression"
+      ],
+      "buggy": "pass",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: fulfillment_count, captured_amount_paise, no_state_regression"
+      ],
+      "yaml": "version: 1\nname: unknown-event-catalog-test\ndescription: Verify the system handles unknown event types gracefully without mutating state.\nsource: ai\nseed: 1045708528\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: quirkettle.unknown\n    id: event_cap_01\n    payment_id: pay_demo_01\n    delay_ms: 50\nassert:\n  - invariant: order_status\n    expected: created\n  - invariant: fulfillment_count\n    expected: 0\n  - invariant: captured_amount_paise\n    expected: 0\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "The load balancer drops the connection before our app sees the request",
+      "source": "ai",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [
+        "connection_drop"
+      ],
+      "added_checks": [
+        "fulfillment_count",
+        "no_state_regression"
+      ],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: fulfillment_count, no_state_regression"
+      ],
+      "yaml": "version: 1\nname: storage-fail-and-capture\ndescription: Test webhook delivery handling when storage fails during order paid event.\nsource: ai\nseed: 2679816261\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.captured\n    id: event_cap_01\n    payment_id: pay_demo_01\n  - event: order.paid\n    id: event_ord_01\n    payment_id: pay_demo_01\n    delay_ms: 10\n    fault: storage_unavailable\n    fault_attempts: 1\n    retries: 1\n    retry_backoff_ms: 50\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: payment_status\n    payment_id: pay_demo_01\n    expected: captured\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: currency\n    expected: INR\n  - invariant: no_false_acknowledgment\n    expected: true\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Our 200 response is lost and Razorpay delivers the event again",
+      "source": "ai",
+      "valid": true,
+      "attempts": 2,
+      "missing_features": [],
+      "added_checks": [
+        "fulfillment_count",
+        "captured_amount_paise",
+        "no_state_regression"
+      ],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: fulfillment_count, captured_amount_paise, no_state_regression",
+        "the first answer was invalid and was repaired once"
+      ],
+      "yaml": "version: 1\nname: response-lost-retry-test\ndescription: Tests handling of a lost response and subsequent event redelivery.\nsource: ai\nseed: 1253937618\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.captured\n    id: event_cap_01\n    payment_id: pay_demo_01\n    fault: response_lost\n    fault_attempts: 1\n    retries: 1\n    retry_backoff_ms: 100\n  - event: payment.captured\n    id: event_cap_01\n    payment_id: pay_demo_01\n    delay_ms: 50\n    retry_backoff_ms: 100\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: payment_status\n    payment_id: pay_demo_01\n    expected: captured\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Events for one payment arrive out of order",
+      "source": "ai",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [
+        "fulfillment_count",
+        "captured_amount_paise"
+      ],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: fulfillment_count, captured_amount_paise"
+      ],
+      "yaml": "version: 1\nname: out-of-order-payment-lifecycle\ndescription: Verifies correct state management when payment captured arrives before authorized.\nsource: ai\nseed: 35343309\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.captured\n    id: event_cap_01\n    payment_id: pay_demo_01\n  - event: payment.authorized\n    id: event_auth_01\n    payment_id: pay_demo_01\n    delay_ms: 50\n  - event: order.paid\n    id: event_ord_01\n    payment_id: pay_demo_01\n    delay_ms: 50\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: payment_status\n    payment_id: pay_demo_01\n    expected: captured\n  - invariant: no_state_regression\n    expected: true\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n"
+    },
+    {
+      "hypothesis": "What if capture arrives before authorization and the gateway retries twice?",
+      "source": "ai",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [
+        "fulfillment_count"
+      ],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: fulfillment_count"
+      ],
+      "yaml": "version: 1\nname: capture-before-auth-retry\ndescription: Verify that payment capture arriving before authorization is handled correctly with retries.\nsource: ai\nseed: 182127789\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.captured\n    id: event_cap_01\n    payment_id: pay_demo_01\n    retries: 2\n    retry_backoff_ms: 50\n  - event: payment.authorized\n    id: event_auth_01\n    payment_id: pay_demo_01\n    delay_ms: 20\n  - event: order.paid\n    id: event_order_01\n    payment_id: pay_demo_01\n    delay_ms: 10\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: payment_status\n    payment_id: pay_demo_01\n    expected: captured\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n  - invariant: fulfillment_count\n    expected: 1\n"
+    },
+    {
+      "hypothesis": "The database fails twice and then recovers",
+      "source": "ai",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [
+        "retries:2"
+      ],
+      "added_checks": [
+        "order_status",
+        "fulfillment_count",
+        "captured_amount_paise",
+        "no_state_regression"
+      ],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: order_status, fulfillment_count, captured_amount_paise, no_state_regression"
+      ],
+      "yaml": "version: 1\nname: storage-unavailable-recovery-test\ndescription: Verify webhook handling when storage becomes temporarily unavailable during payment capture.\nsource: ai\nseed: 1701122837\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.captured\n    id: event_cap_01\n    payment_id: pay_demo_01\n    fault: storage_unavailable\n    fault_attempts: 2\n    retries: 1\n    retry_backoff_ms: 50\nassert:\n  - invariant: no_false_acknowledgment\n    expected: true\n  - invariant: order_status\n    expected: created\n  - invariant: fulfillment_count\n    expected: 0\n  - invariant: captured_amount_paise\n    expected: 0\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "The refund shows up before we know about the capture",
+      "source": "ai",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [
+        "fulfillment_count",
+        "no_state_regression",
+        "refunded_amount_paise"
+      ],
+      "buggy": "pass",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: fulfillment_count, no_state_regression, refunded_amount_paise"
+      ],
+      "yaml": "version: 1\nname: refund-before-capture\ndescription: Tests handling when a refund event arrives before the payment capture event.\nsource: ai\nseed: 2553940627\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: refund.created\n    id: event_cap_01\n    payment_id: pay_demo_01\n    refund_id: rfnd_demo_01\n    refund_amount_paise: 50000\n    delay_ms: 10\n  - event: payment.captured\n    id: event_cap_02\n    payment_id: pay_demo_01\n    delay_ms: 20\n  - event: refund.processed\n    id: event_cap_03\n    payment_id: pay_demo_01\n    refund_id: rfnd_demo_01\n    refund_amount_paise: 50000\n    delay_ms: 30\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: refund_within_captured\n    expected: true\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: no_state_regression\n    expected: true\n  - invariant: refunded_amount_paise\n    expected: 50000\n"
+    },
+    {
+      "hypothesis": "Order paid and payment captured are handled simultaneously",
+      "source": "ai",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [
+        "fulfillment_count",
+        "no_state_regression"
+      ],
+      "buggy": "pass",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: fulfillment_count, no_state_regression"
+      ],
+      "yaml": "version: 1\nname: simultaneous-capture-order-paid\ndescription: Verifies correct handling of payment captured and order paid events arriving together.\nsource: ai\nseed: 1663072984\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - parallel:\n      - event: payment.captured\n        id: event_cap_01\n        payment_id: pay_demo_01\n      - event: order.paid\n        id: event_ord_01\n        payment_id: pay_demo_01\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: payment_status\n    payment_id: pay_demo_01\n    expected: captured\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "An attacker replays a captured body with a modified amount",
+      "source": "ai",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [
+        "order_status",
+        "fulfillment_count",
+        "captured_amount_paise",
+        "no_state_regression"
+      ],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: order_status, fulfillment_count, captured_amount_paise, no_state_regression"
+      ],
+      "yaml": "version: 1\nname: tampered-body-rejection\ndescription: Verify that tampered webhook payloads are rejected and cause no state mutation.\nsource: ai\nseed: 1391064154\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.captured\n    id: event_cap_01\n    payment_id: pay_demo_01\n    fault: tampered_body\n    fault_attempts: 1\n  - event: payment.captured\n    id: event_cap_02\n    payment_id: pay_demo_01\n    delay_ms: 50\nassert:\n  - invariant: rejected_without_mutation\n    expected: true\n  - invariant: payment_status\n    payment_id: pay_demo_01\n    expected: captured\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "The gateway gives up waiting and resends the capture three times",
+      "source": "ai",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [
+        "timeout_after_commit",
+        "retries:3"
+      ],
+      "added_checks": [
+        "fulfillment_count",
+        "no_state_regression"
+      ],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: fulfillment_count, no_state_regression"
+      ],
+      "yaml": "version: 1\nname: payment-capture-retry-scenario\ndescription: Tests handling of duplicate captured webhook deliveries with storage outage and state consistency.\nsource: ai\nseed: 2345135640\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.captured\n    id: event_cap_01\n    payment_id: pay_demo_01\n    fault: storage_unavailable\n    fault_attempts: 1\n    retries: 1\n    retry_backoff_ms: 50\n  - event: payment.captured\n    id: event_cap_01\n    payment_id: pay_demo_01\n    delay_ms: 100\n  - event: order.paid\n    id: event_ord_02\n    payment_id: pay_demo_01\n    delay_ms: 50\n    fault: tampered_body\n    fault_attempts: 1\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: payment_status\n    payment_id: pay_demo_01\n    expected: captured\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_false_acknowledgment\n    expected: true\n  - invariant: rejected_without_mutation\n    expected: true\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Refund speed changes after the refund was processed",
+      "source": "ai",
+      "valid": true,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [
+        "order_status",
+        "fulfillment_count",
+        "captured_amount_paise",
+        "no_state_regression"
+      ],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: order_status, fulfillment_count, captured_amount_paise, no_state_regression"
+      ],
+      "yaml": "version: 1\nname: refund-speed-changed-test\ndescription: Verify that refund speed changes do not corrupt the refund state.\nsource: ai\nseed: 3021605339\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.captured\n    id: event_cap_01\n    payment_id: pay_demo_01\n  - event: refund.created\n    id: event_ref_01\n    payment_id: pay_demo_01\n    refund_id: rfnd_demo_01\n    refund_amount_paise: 50000\n    delay_ms: 50\n  - event: refund.processed\n    id: event_ref_02\n    payment_id: pay_demo_01\n    refund_id: rfnd_demo_01\n    refund_amount_paise: 50000\n    delay_ms: 50\n  - event: refund.speed_changed\n    id: event_ref_03\n    payment_id: pay_demo_01\n    refund_id: rfnd_demo_01\n    refund_amount_paise: 50000\n    delay_ms: 50\nassert:\n  - invariant: refunded_amount_paise\n    expected: 50000\n  - invariant: refund_within_captured\n    expected: true\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "The first payment fails, the second succeeds, and the old failure is delivered late",
+      "source": "ai",
+      "valid": true,
+      "attempts": 2,
+      "missing_features": [],
+      "added_checks": [
+        "fulfillment_count",
+        "captured_amount_paise"
+      ],
+      "buggy": "fail",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: fulfillment_count, captured_amount_paise",
+        "the first answer was invalid and was repaired once"
+      ],
+      "yaml": "version: 1\nname: late-payment-failure-delivery\ndescription: This scenario tests that a late delivered failure event does not cause state regression for a successful payment.\nsource: ai\nseed: 1062254642\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_cap_01\n    payment_id: pay_demo_01\n  - event: payment.captured\n    id: event_cap_02\n    payment_id: pay_demo_02\n  - event: payment.failed\n    id: event_cap_03\n    payment_id: pay_demo_01\n    delay_ms: 100\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: payment_status\n    payment_id: pay_demo_01\n    expected: authorized\n  - invariant: payment_status\n    payment_id: pay_demo_02\n    expected: captured\n  - invariant: no_state_regression\n    expected: true\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n"
+    },
+    {
+      "hypothesis": "Duplicate captures hit us concurrently during a flash sale",
+      "source": "offline",
+      "valid": false,
+      "attempts": 1,
+      "missing_features": [],
+      "added_checks": [],
+      "buggy": "",
+      "fixed": "",
+      "reproduced": false,
+      "notes": [
+        "gemini did not produce a scenario (provider is unavailable: answered 503); the offline composer was used instead",
+        "recognised: concurrent delivery, duplicate delivery"
+      ],
+      "yaml": "version: 1\nname: duplicate-captures-hit-us-concurrently-during-a-flash-sale\ndescription: Duplicate captures hit us concurrently during a flash sale\nsource: offline\nseed: 3584476241\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_auth_01\n  - parallel:\n      - event: payment.captured\n        id: event_cap_01\n      - event: payment.captured\n        id: event_cap_01\n      - event: payment.captured\n        id: event_cap_01\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: no_state_regression\n    expected: true\n"
+    },
+    {
+      "hypothesis": "Everything works normally from authorization to order paid",
+      "source": "ai",
+      "valid": true,
+      "attempts": 2,
+      "missing_features": [],
+      "added_checks": [
+        "fulfillment_count",
+        "no_state_regression"
+      ],
+      "buggy": "pass",
+      "fixed": "pass",
+      "reproduced": true,
+      "notes": [
+        "Quirkettle added checks the draft left out: fulfillment_count, no_state_regression",
+        "the first answer was invalid and was repaired once"
+      ],
+      "yaml": "version: 1\nname: successful-payment-flow\ndescription: This scenario tests a standard successful payment authorization and capture flow.\nsource: ai\nseed: 496392766\ntimeout_ms: 400\nfixture:\n  order_id: order_demo_01\n  payment_id: pay_demo_01\n  amount_paise: 125000\n  currency: INR\nsteps:\n  - event: payment.authorized\n    id: event_cap_01\n    payment_id: pay_demo_01\n  - event: payment.captured\n    id: event_cap_02\n    payment_id: pay_demo_01\n    delay_ms: 50\n  - event: order.paid\n    id: event_cap_03\n    payment_id: pay_demo_01\n    delay_ms: 50\nassert:\n  - invariant: order_status\n    expected: paid\n  - invariant: payment_status\n    payment_id: pay_demo_01\n    expected: captured\n  - invariant: captured_amount_paise\n    expected: 125000\n  - invariant: fulfillment_count\n    expected: 1\n  - invariant: no_state_regression\n    expected: true\n"
+    }
+  ]
+}

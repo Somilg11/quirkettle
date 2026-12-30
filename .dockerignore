@@ -1,0 +1,7 @@
+**/node_modules
+**/.next*
+.quirkettle
+.env
+bin
+reports
+web/test-results

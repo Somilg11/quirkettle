@@ -1,0 +1,46 @@
+version: 1
+name: partial-duplicate-refund
+description: Two partial refunds, one reported by several events and duplicated. Each refund counts once.
+source: curated
+seed: 42
+timeout_ms: 1000
+fixture:
+  order_id: order_demo_01
+  payment_id: pay_demo_01
+  amount_paise: 125000
+  currency: INR
+steps:
+  - event: payment.captured
+    id: event_cap_01
+  - event: refund.created
+    id: event_rfc_01
+    refund_id: rfnd_demo_01
+    refund_amount_paise: 50000
+  - parallel:
+      - event: refund.processed
+        id: event_rfp_01
+        refund_id: rfnd_demo_01
+        refund_amount_paise: 50000
+      - event: refund.processed
+        id: event_rfp_01
+        refund_id: rfnd_demo_01
+        refund_amount_paise: 50000
+  - event: refund.processed
+    id: event_rfp_02
+    refund_id: rfnd_demo_02
+    refund_amount_paise: 25000
+assert:
+  - invariant: order_status
+    expected: paid
+  - invariant: fulfillment_count
+    expected: 1
+  - invariant: captured_amount_paise
+    expected: 125000
+  - invariant: currency
+    expected: INR
+  - invariant: no_state_regression
+    expected: true
+  - invariant: refunded_amount_paise
+    expected: 75000
+  - invariant: refund_within_captured
+    expected: true

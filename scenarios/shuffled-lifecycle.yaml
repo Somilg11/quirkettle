@@ -1,0 +1,40 @@
+version: 1
+name: shuffled-lifecycle
+description: The full lifecycle is delivered in a seeded order with jitter. Final state must not depend on order.
+source: curated
+seed: 6
+timeout_ms: 1000
+fixture:
+  order_id: order_demo_01
+  payment_id: pay_demo_01
+  amount_paise: 125000
+  currency: INR
+steps:
+  - shuffle:
+      - event: payment.authorized
+        id: event_auth_01
+        jitter_ms: 30
+      - event: payment.captured
+        id: event_cap_01
+        jitter_ms: 30
+      - event: order.paid
+        id: event_paid_01
+        jitter_ms: 30
+      - event: refund.processed
+        id: event_rfp_01
+        refund_id: rfnd_demo_01
+        refund_amount_paise: 30000
+        jitter_ms: 30
+assert:
+  - invariant: order_status
+    expected: paid
+  - invariant: fulfillment_count
+    expected: 1
+  - invariant: captured_amount_paise
+    expected: 125000
+  - invariant: currency
+    expected: INR
+  - invariant: no_state_regression
+    expected: true
+  - invariant: refunded_amount_paise
+    expected: 30000

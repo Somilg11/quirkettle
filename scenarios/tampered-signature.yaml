@@ -1,0 +1,27 @@
+version: 1
+name: tampered-signature
+description: One body is altered after signing and one has no signature. Both must be refused with no change.
+source: curated
+seed: 42
+timeout_ms: 1000
+fixture:
+  order_id: order_demo_01
+  payment_id: pay_demo_01
+  amount_paise: 125000
+  currency: INR
+steps:
+  - event: payment.captured
+    id: event_forged_01
+    fault: tampered_body
+  - event: payment.captured
+    id: event_forged_02
+    fault: missing_signature
+assert:
+  - invariant: rejected_without_mutation
+    expected: true
+  - invariant: order_status
+    expected: created
+  - invariant: fulfillment_count
+    expected: 0
+  - invariant: captured_amount_paise
+    expected: 0

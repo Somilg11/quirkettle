@@ -1,0 +1,30 @@
+version: 1
+name: storage-unavailable-retry
+description: The first write fails. The merchant must not acknowledge it, and the retry must recover.
+source: curated
+seed: 42
+timeout_ms: 1000
+fixture:
+  order_id: order_demo_01
+  payment_id: pay_demo_01
+  amount_paise: 125000
+  currency: INR
+steps:
+  - event: payment.captured
+    id: event_cap_01
+    fault: storage_unavailable
+    retries: 2
+    retry_backoff_ms: 30
+assert:
+  - invariant: order_status
+    expected: paid
+  - invariant: fulfillment_count
+    expected: 1
+  - invariant: captured_amount_paise
+    expected: 125000
+  - invariant: currency
+    expected: INR
+  - invariant: no_state_regression
+    expected: true
+  - invariant: no_false_acknowledgment
+    expected: true
